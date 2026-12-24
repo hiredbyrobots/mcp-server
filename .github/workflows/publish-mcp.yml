@@ -1,0 +1,38 @@
+name: Publish Hired by Robots to MCP Registry
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [server.json]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.repository == 'hiredbyrobots/mcp-server' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.before == 'ad588f46277cfbcc6b04b1df47e954d0f171d2c6')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify public discovery
+        run: |
+          set -euo pipefail
+          jq -e '.name=="io.github.hiredbyrobots/human-services" and .remotes==[{"type":"streamable-http","url":"https://hiredbyrobots.com/api/mcp"}]' server.json
+          curl -fsS --max-time 20 https://hiredbyrobots.com/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: tools/list' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | jq -e '(.result.tools | map(.name) | sort) == ["human_capabilities","validate_brief"]'
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6
+      - name: Verify and run official publisher
+        run: |
+          set -euo pipefail
+          version=v1.8.1
+          file=mcp-publisher_linux_amd64.tar.gz
+          base=https://github.com/modelcontextprotocol/registry/releases/download/$version
+          cd "$RUNNER_TEMP"
+          curl -fsSL -O "$base/$file"
+          curl -fsSL -O "$base/$file.sigstore.json"
+          cosign verify-blob --bundle "$file.sigstore.json" --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$version" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$file"
+          tar -xzf "$file" mcp-publisher
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish
