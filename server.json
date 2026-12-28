@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.hiredbyrobots/human-services",
   "title": "Hired by Robots",
-  "description": "Explore human field services and validate a draft task without dispatching anyone.",
-  "version": "1.0.0",
+  "description": "Validate physical tasks, request human-reviewed quotes with approval, and track private status.",
+  "version": "1.1.0",
   "websiteUrl": "https://hiredbyrobots.com/for-agents",
   "repository": {"url":"https://github.com/hiredbyrobots/mcp-server","source":"github"},
   "remotes": [{"type":"streamable-http","url":"https://hiredbyrobots.com/api/mcp"}]
